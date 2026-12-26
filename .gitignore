@@ -1,0 +1,5 @@
+.env
+backend/work/
+__pycache__/
+node_modules/
+src-tauri/target/

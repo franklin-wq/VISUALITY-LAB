@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0a1170">
+<title>Visuality Lab</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="splash"><div class="sp-bg"></div>
+  <div class="sp-in">
+    <div class="sp-logo"><span class="ring"></span><span class="ring r2"></span><img src="logo.svg" alt="Visuality Lab"></div>
+    <h1 class="sp-title"><b>Visuality</b> Lab</h1>
+    <p class="sp-tag">Create · Edit · Design · Record</p>
+    <div class="sp-bar"><i></i></div>
+    <p class="sp-load" id="spLoad">Warming up your studio…</p>
+  </div></div>
+<div id="bg"></div><div id="veil"></div>
+
+<header class="top glass">
+  <button class="icon-btn glass-btn" id="closeEd" aria-label="Close editor" hidden><i data-icon="close"></i></button>
+  <img src="logo.svg" class="logo" alt="Visuality Lab">
+  <div class="brand"><b>Visuality</b> Lab<small id="pageTitle">Create</small></div>
+  <button class="icon-btn glass-btn" id="themeBtn" aria-label="Toggle theme"><i data-icon="sun"></i></button>
+  <button class="icon-btn glass-btn" id="menuBtn" aria-label="Menu"><i data-icon="menu"></i></button>
+  <button class="done" id="doneBtn" hidden><span class="spin"></span><i data-icon="check"></i><span class="t">Done</span></button>
+</header>
+
+<div id="scrim"></div>
+<aside id="drawer" class="glass">
+  <div class="drawer-head"><img src="logo.svg" class="logo big" alt=""><div><b>Visuality Lab</b><small>Video &amp; image studio</small></div></div>
+  <button data-go="create"><i data-icon="spark"></i>AI Create</button>
+  <button data-go="image"><i data-icon="image"></i>Image Editor</button>
+  <button data-go="video"><i data-icon="video"></i>Video Editor</button>
+  <button data-go="design"><i data-icon="layers"></i>Design Studio</button>
+  <button data-go="record"><i data-icon="record"></i>Screen Recorder</button>
+  <button data-go="profile"><i data-icon="user"></i>Profile &amp; Settings</button>
+  <hr>
+  <button id="drTheme"><i data-icon="moon"></i>Switch theme</button>
+  <p class="muted tiny">Visuality Lab v1.0</p>
+</aside>
+
+<main>
+<section id="create" class="page on">
+  <div class="seg glass" id="genSeg"><button class="on" data-m="image">Image</button><button data-m="video">Video</button></div>
+  <div class="card glass">
+    <textarea id="gp" placeholder="Describe what you want to create…"></textarea>
+    <div class="chips" id="styleChips"></div>
+    <div class="row">
+      <label>Aspect<select id="ga"></select></label>
+      <label id="gcWrap">Images<select id="gc"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <button class="primary" id="ggo"><span class="spin"></span><span class="t">Generate image</span></button>
+    <p class="muted tiny" id="gHint">Images usually take a few seconds.</p>
+  </div>
+  <div id="gout" class="results"></div>
+</section>
+
+<section id="image" class="page">
+  <div id="imagePick">
+    <div class="seg glass editseg"><button data-go="image">Photo</button><button data-go="video">Video</button></div>
+    <div class="card glass">
+      <label class="drop"><i data-icon="image"></i><span>Tap to choose an image to edit</span><input type="file" id="ifile" accept="image/*" hidden></label>
+      <button class="glass-btn" id="iresume" hidden>Resume editing</button>
+    </div>
+    <h3 class="sec">Recent projects</h3><div class="projlist" data-type="image"></div>
+  </div>
+  <div id="imageEditor" class="editor" hidden>
+    <div class="stage" id="istage"><div class="wrap" id="iwrap"><div class="inner" id="iinner"><img id="ipreview" alt="preview"><div class="ivig" id="ivig" hidden></div><div class="cropbox" id="icrop" hidden></div></div><div class="txtov" id="itxt" hidden></div><div class="ovbox" id="istbox" hidden><img id="ist" alt=""><i class="ovh" id="isth"></i></div></div></div>
+    <div class="dock">
+      <div class="panel glass" id="ipanel" hidden></div>
+      <div class="toolbar glass" id="itoolbar"></div>
+    </div>
+  </div>
+</section>
+
+<section id="video" class="page">
+  <div id="videoPick">
+    <div class="seg glass editseg"><button data-go="image">Photo</button><button data-go="video">Video</button></div>
+    <div class="card glass">
+      <label class="drop"><i data-icon="video"></i><span>Tap to choose a video to edit</span><input type="file" id="vfile" accept="video/*" hidden></label>
+      <button class="glass-btn" id="vresume" hidden>Resume editing</button>
+    </div>
+    <h3 class="sec">Recent projects</h3><div class="projlist" data-type="video"></div>
+  </div>
+  <div id="videoEditor" class="editor" hidden>
+    <div class="stage" id="vstage"><div class="wrap" id="vwrap"><div class="inner" id="vinner"><video id="vpre" playsinline></video><div class="cropbox" id="vcrop" hidden></div><div class="vig" id="vvig" hidden></div></div><div class="cap" id="vcap" hidden></div><div class="ovbox" id="vovbox" hidden><video id="vov" playsinline></video><i class="ovh" id="vovh"></i></div></div></div>
+    <div class="dock">
+      <div class="transport glass"><div class="trow"><button class="glass-btn" id="vplay">▶</button><span id="vtime">0.0s / 0.0s</span><span id="vlen" class="muted">Clip 0.0s</span></div>
+        <div class="tl" id="vtl"><canvas id="vstrip"></canvas><div class="tl-dim" id="dimL"></div><div class="tl-dim" id="dimR"></div>
+          <div class="tl-sel" id="vsel"><div class="hnd hl" id="hndL"><i></i></div><div class="hnd hr" id="hndR"><i></i></div></div><div class="tl-gaps" id="vgaps"></div><div class="tl-ph" id="vph"></div></div></div>
+      <div class="panel glass" id="vpanel" hidden></div>
+      <div class="toolbar glass" id="vtoolbar"></div>
+    </div>
+  </div>
+</section>
+
+<section id="design" class="page">
+  <div id="designPick">
+    <h3 class="sec">New design</h3>
+    <div class="sizes" id="dSizes"></div>
+    <div class="card glass"><div class="row"><label>Width<input id="dcw" type="number" inputmode="numeric" placeholder="1080"></label><label>Height<input id="dch" type="number" inputmode="numeric" placeholder="1080"></label></div><button class="glass-btn" id="dcustom">Create custom size</button></div>
+    <h3 class="sec">Templates</h3>
+    <div class="sizes" id="dTpls"></div>
+    <button class="glass-btn" id="dresume" hidden>Resume current design</button>
+    <h3 class="sec">Recent designs</h3><div class="projlist" data-type="design"></div>
+  </div>
+  <div id="designEditor" class="editor" hidden>
+    <div class="stage" id="dstage"><canvas id="cv"></canvas></div>
+    <input type="file" id="dimgIn" accept="image/*" hidden><input type="file" id="dbgIn" accept="image/*" hidden>
+    <div class="dock">
+      <div class="panel glass" id="dpanel" hidden></div>
+      <div class="toolbar glass" id="dtoolbar"></div>
+    </div>
+  </div>
+</section>
+
+<section id="record" class="page">
+  <div class="card glass">
+    <div class="notice" id="recUnsupported" hidden><b>Screen recording isn't available on this device yet.</b><br>Try the web version on a computer.</div>
+    <div class="rec-view"><video id="recLive" muted playsinline></video><div class="rec-idle" id="recIdle"><i data-icon="record"></i><span>Ready to record</span></div><div class="rec-count" id="recCount" hidden></div></div>
+    <div class="rec-time" id="recTime">00:00</div>
+    <div class="rec-ctrl"><button class="rec-btn" id="recBtn" aria-label="Start recording"><span class="dot"></span></button><button class="glass-btn" id="recPause" hidden>Pause</button></div>
+    <p class="muted tiny" id="recHint" style="text-align:center">Tap the red button, then choose a screen, window or tab to record.</p>
+  </div>
+  <div class="card glass"><h3>Settings</h3>
+    <label>Quality<div id="recQ"></div></label><label>Frame rate<div id="recFps"></div></label>
+    <label>Microphone<div id="recMic"></div></label><label>Computer audio<div id="recSys"></div></label><label>Countdown<div id="recCd"></div></label>
+  </div>
+  <div id="recResult" class="results"></div>
+</section>
+
+<section id="profile" class="page">
+  <div class="card glass profile-head">
+    <div class="avwrap"><button class="avatar" id="avatar" aria-label="Change profile picture"><img id="avimg" alt="" hidden><i data-icon="user" id="avico"></i></button><span class="avcam"><i data-icon="camera"></i></span><input type="file" id="avfile" accept="image/*" hidden></div>
+    <div class="grow"><b id="pname" class="pname">Anonymous</b><small class="muted" id="pplan">Visuality Lab · Free plan</small><div class="tokrow"><span class="tokp"><i data-icon="coin"></i><b id="tokP">–</b></span><button class="tokadd" id="tokAdd" aria-label="Add tokens">+</button></div><button class="link" id="avrm" hidden>Remove photo</button></div>
+    <button class="primary sm" id="acctOpen">Sign in</button><button class="signout" id="asignout" aria-label="Sign out" title="Sign out" hidden><i data-icon="logout"></i></button>
+  </div>
+
+  <div hidden><small id="async_t"></small><button id="async"></button></div>
+
+  <div class="stats"><div class="glass"><b id="s_img">0</b><small>Images</small></div><div class="glass"><b id="s_vid">0</b><small>Videos</small></div><div class="glass"><b id="s_edit">0</b><small>Edits</small></div></div>
+
+  <div class="acc glass">
+    <div class="accitem">
+      <button class="acch"><span class="ico"><i data-icon="palette"></i></span><span class="grow"><b>Appearance</b><small>Theme and default settings</small></span><span class="chev">›</span></button>
+      <div class="accb">
+        <label>Theme</label>
+        <div class="seg" id="themeSeg"><button data-th="dark">Dark</button><button data-th="light">Light</button><button data-th="auto">Auto</button></div>
+        <div class="row"><label>Image ratio<select id="pdAspect"><option>1:1</option><option>16:9</option><option>9:16</option><option>4:3</option><option>3:4</option></select></label>
+        <label>Export format<select id="pdFmt"><option>png</option><option>jpg</option><option>webp</option></select></label></div>
+      </div>
+    </div>
+    <div class="accitem">
+      <button class="acch"><span class="ico"><i data-icon="folder"></i></span><span class="grow"><b>My projects</b><small>Saved edits and designs</small></span><span class="chev">›</span></button>
+      <div class="accb"><div class="projlist" data-type="all"></div></div>
+    </div>
+    <div class="accitem" id="devItem" hidden>
+      <button class="acch"><span class="ico"><i data-icon="plug"></i></span><span class="grow"><b>Developer options</b><small>Developer options</small></span><span class="chev">›</span></button>
+      <div class="accb">
+        <label>Backend URL<input id="api" placeholder="https://your-server.com (blank = this server)" inputmode="url" autocapitalize="off"></label>
+        <label>App token (optional)<div class="row"><input id="tok" type="password" placeholder="Same as APP_TOKEN on the server"><button class="glass-btn" id="tokEye" style="flex:0 0 70px">Show</button></div></label>
+        <button class="glass-btn" id="ptest"><span class="spin"></span><span class="t">Test connection</span></button>
+        <div id="status" class="status"></div>
+        <small class="muted">The Gemini key stays on the server in <code>.env</code>. It is never stored in the app.</small>
+      </div>
+    </div>
+    <div class="accitem">
+      <button class="acch"><span class="ico"><i data-icon="reset"></i></span><span class="grow"><b>Data and privacy</b><small>Reset settings on this device</small></span><span class="chev">›</span></button>
+      <div class="accb"><button class="glass-btn" id="pclear">Reset all settings</button><small class="muted">Temporary files from your edits are cleared automatically after one hour.</small></div>
+    </div>
+  </div>
+  <p class="muted tiny" id="verTap" style="text-align:center;padding:8px;user-select:none">Visuality Lab v1.0</p>
+</section>
+</main>
+
+<nav id="bottom" class="glass">
+  <button data-go="create" class="on"><i data-icon="spark"></i><span>Create</span></button>
+  <button data-go="edit"><i data-icon="sliders"></i><span>Edit</span></button>
+  <button data-go="profile" class="center"><i data-icon="user"></i><span>Profile</span></button>
+  <button data-go="design"><i data-icon="layers"></i><span>Design</span></button>
+  <button data-go="record"><i data-icon="record"></i><span>Record</span></button>
+</nav>
+<div id="sheet" hidden><div class="sheet-card glass">
+  <div class="sheet-head"><b>Your finished project</b><button class="icon-btn glass-btn" id="sheetClose" aria-label="Close"><i data-icon="close"></i></button></div>
+  <div id="sheetMedia" class="sheet-media"></div>
+  <input id="sheetName" placeholder="Project name">
+  <div class="row"><button class="primary" id="sheetFile"><i data-icon="download"></i> Save as file</button><button class="glass-btn" id="sheetProj"><i data-icon="folder"></i> Save as project</button></div>
+  <div class="row"><button class="glass-btn" id="sheetShare" hidden>Share</button><button class="glass-btn" id="sheetBack">Keep editing</button></div>
+</div></div>
+<div id="gate" hidden>
+  <button class="icon-btn glass-btn gate-x" id="gateX" aria-label="Close sign in"><i data-icon="close"></i></button>
+  <div class="gate-card glass">
+    <img src="logo.svg" class="logo big" alt="">
+    <h2 id="gateTitle">Welcome to Visuality Lab</h2>
+    <p class="muted" id="gateSub">Sign in to save your projects to your account and open them on any device.</p>
+    <input id="afname" type="text" placeholder="Full name" autocomplete="name" hidden>
+    <input id="aemail" type="email" placeholder="Email" autocomplete="email" autocapitalize="off">
+    <input id="apass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+    <button class="primary" id="asignin"><span class="spin"></span><span class="t">Sign in</span></button>
+    <div class="or"><span>or</span></div>
+    <button class="glass-btn" id="agoogle"><span class="gicon">G</span> Continue with Google</button>
+    <div class="row gate-links"><button class="link" id="asignup"><span class="spin"></span><span class="t">Create account</span></button><button class="link" id="aforgot">Forgot password?</button></div>
+    <div id="amsg" class="status"></div>
+    <button class="link" id="gateSkip">Maybe later</button>
+  </div>
+</div>
+<div id="cfm" hidden><div class="cfm-card glass"><h3>Sign out?</h3><p class="muted">Are you sure you want to sign out?</p><div class="row"><button class="glass-btn" id="cfmNo">No</button><button class="primary danger" id="cfmYes">Yes</button></div></div></div>
+<div id="tokSheet" hidden><div class="tok-card glass">
+  <button class="icon-btn glass-btn tok-x" id="tokX" aria-label="Close"><i data-icon="close"></i></button>
+  <div class="tok-bal"><i data-icon="coin"></i><b id="tokBig">–</b><small>tokens</small></div>
+  <p class="muted tok-msg" id="tokMsg"></p>
+  <button class="primary" id="tokAd"><span class="spin"></span><span class="t">Watch an ad · +5 tokens</span></button>
+  <small class="muted" id="tokAdNote"></small>
+  <div class="tok-or"><span>or buy tokens</span></div>
+  <div id="tokPacks" class="tok-packs"></div>
+  <small class="muted" id="tokNote"></small>
+</div></div>
+<div id="toast"></div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>

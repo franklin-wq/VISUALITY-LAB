@@ -1,0 +1,4 @@
+backend/.env
+backend/work
+backend/__pycache__
+*.zip
