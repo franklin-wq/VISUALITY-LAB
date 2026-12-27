@@ -62,11 +62,11 @@ def _prep_image(data):
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=90)
     return buf.getvalue()
 
-def fal_video(prompt, seconds, aspect, key, image=None, resolution="720p", queue="https://queue.fal.run", max_wait=900, poll=4):
+def fal_video(prompt, seconds, aspect, key, image=None, resolution="720p", i2v_model="wan/v2.6/image-to-video/flash", queue="https://queue.fal.run", max_wait=900, poll=4):
     seconds = snap_seconds(seconds)
     body = {"prompt": prompt[:1400], "duration": str(seconds), "resolution": resolution, "enable_prompt_expansion": True}
     if image:
-        model = "wan/v2.6/image-to-video"
+        model = i2v_model
         try: body["image_url"] = "data:image/jpeg;base64," + base64.b64encode(_prep_image(image)).decode()
         except Exception: raise UserError("That picture could not be read. Try a JPG or PNG.")
     else:

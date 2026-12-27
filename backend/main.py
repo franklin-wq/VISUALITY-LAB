@@ -141,6 +141,7 @@ POLLINATIONS_KEY = os.getenv("POLLINATIONS_API_KEY", "")
 POLLINATIONS_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux")
 FAL_KEY = os.getenv("FAL_KEY", "")
 WAN_RESOLUTION = os.getenv("WAN_RESOLUTION", "720p")
+WAN_I2V_MODEL = os.getenv("WAN_I2V_MODEL", "wan/v2.6/image-to-video/flash")
 
 def _gen_image_google(prompt: str, aspect: str, count: int):
     from google.genai import types
@@ -206,7 +207,7 @@ def _gen_video(prompt: str, aspect: str, seconds: int = 5, image: bytes = None, 
     seconds = genapi.snap_seconds(seconds)
     if FAL_KEY:
         try:
-            data = genapi.fal_video(prompt, seconds, aspect, FAL_KEY, image, WAN_RESOLUTION)
+            data = genapi.fal_video(prompt, seconds, aspect, FAL_KEY, image, WAN_RESOLUTION, WAN_I2V_MODEL)
             p = uid("mp4"); p.write_bytes(data)
             return {"file": url(p), "model": "main", "seconds": seconds}
         except genapi.UserError as e:
@@ -215,7 +216,7 @@ def _gen_video(prompt: str, aspect: str, seconds: int = 5, image: bytes = None, 
             log.warning("Wan video failed, trying the backup: %s", e)
     if os.getenv("GEMINI_API_KEY"):
         out = _gen_video_veo(prompt, aspect, seconds, image, mime)
-        out["_cost"] = tokenapi.video_cost(out["seconds"])
+        out["_cost"] = tokenapi.video_cost(out["seconds"], backup=True)
         return out
     log.error("No video provider worked (set FAL_KEY in backend/.env)")
     raise HTTPException(502, "We couldn't create that video right now. Please try again in a moment.")
@@ -245,7 +246,7 @@ def gen_video(request: Request, prompt: str = Form(...), aspect: str = Form("16:
     pic = image.file.read() if (image is not None and image.filename) else None
     if pic and len(pic) > 15 * 1024 * 1024: raise HTTPException(400, "That picture is too large. Use one under 15 MB.")
     mime = (image.content_type if image is not None else None) or "image/png"
-    return api(tokenapi.charged, user_id, jwt, tokenapi.video_cost(secs), "video", lambda: _gen_video(prompt, aspect, secs, pic, mime))
+    return api(tokenapi.charged, user_id, jwt, tokenapi.video_cost(secs, pic=bool(pic)), "video", lambda: _gen_video(prompt, aspect, secs, pic, mime))
 
 @app.get("/api/ads/callback")
 def ad_callback(user_id: str = "", event: str = "", k: str = ""):

@@ -8,9 +8,13 @@ SB = os.getenv("SUPABASE_URL", "").rstrip("/")
 PUB = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
 SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
 IMAGE_COST = _i("TOKEN_IMAGE", 0)            # images are free
-VIDEO_PER_SEC = _i("TOKEN_VIDEO_PER_SEC", 20)  # tokens per second of video
+VIDEO_PER_SEC = _i("TOKEN_VIDEO_PER_SEC", 15)          # text to video (Wan 720p, costs you $0.10/s)
+VIDEO_PER_SEC_PIC = _i("TOKEN_VIDEO_PER_SEC_PIC", 9)    # picture to video (Wan Flash 720p, costs you $0.05/s)
+VIDEO_PER_SEC_BACKUP = _i("TOKEN_VIDEO_PER_SEC_BACKUP", 20)  # Veo backup (costs you about $0.15/s)
 VIDEO_SECS = (5, 10, 15)
-def video_cost(seconds): return int(-(-seconds * VIDEO_PER_SEC // 1))
+def video_cost(seconds, pic=False, backup=False):
+    rate = VIDEO_PER_SEC_BACKUP if backup else (VIDEO_PER_SEC_PIC if pic else VIDEO_PER_SEC)
+    return int(-(-seconds * rate // 1))
 AD_REWARD = _i("AD_REWARD", 5)
 AD_DAILY_CAP = _i("AD_DAILY_CAP", 10)
 PRICE_PER_TOKEN = _i("NAIRA_PER_TOKEN", 15)
@@ -55,7 +59,7 @@ def balance(token):
     return int(_call("my_balance", {}, token))
 
 def info(token):
-    return {"balance": balance(token), "image_cost": IMAGE_COST, "video_per_sec": VIDEO_PER_SEC, "video_secs": list(VIDEO_SECS), "ad_reward": AD_REWARD,
+    return {"balance": balance(token), "image_cost": IMAGE_COST, "video_per_sec": VIDEO_PER_SEC, "video_per_sec_pic": VIDEO_PER_SEC_PIC, "video_secs": list(VIDEO_SECS), "ad_reward": AD_REWARD,
             "price_per_token": PRICE_PER_TOKEN, "packs": [{"id": k, "tokens": v} for k, v in PACKS.items()],
             "dev_ads": DEV_FAKE_ADS and bool(SECRET), "ads": bool(SECRET) and (bool(AD_SECRET) or DEV_FAKE_ADS),
             "buy": bool(SECRET and PACKAGE and PLAY_SA)}
