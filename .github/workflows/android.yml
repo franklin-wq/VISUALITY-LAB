@@ -1,12 +1,18 @@
-name: Build Android APK
+name: Build Visuality Lab Android
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      build:
+        description: 'What to build (one at a time)'
+        type: choice
+        default: aab
+        options:
+          - aab
+          - apk
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -58,6 +64,15 @@ jobs:
             echo "::warning::Repository variable API_URL is not set. The app will not be able to reach your server."
           fi
 
+      - name: Check signing key
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$PW" ] && [ -n "$AL" ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
       - name: Generate app icons
         run: npx tauri icon app-icon.png
 
@@ -67,20 +82,42 @@ jobs:
       - name: Generate app icons for Android project
         run: npx tauri icon app-icon.png
 
-      - name: Build Visuality Lab APK
-        run: npx tauri android build --apk --debug --target aarch64 --verbose
+      - name: Set up signing (uses your key, or makes a temporary one)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ "${{ steps.key.outputs.present }}" = "true" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          else
+            echo "No key secrets found: making a temporary key (fine for keeping files, NOT for Google Play updates)."
+            PW=$(openssl rand -hex 12); AL=upload
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload-keystore.jks" -storetype JKS -alias "$AL" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=Visuality Lab"
+          fi
+          printf 'keyAlias=%s\npassword=%s\nstoreFile=%s\n' "$AL" "$PW" "$RUNNER_TEMP/upload-keystore.jks" > src-tauri/gen/android/keystore.properties
+          python3 .github/scripts/sign_android.py
 
-      - name: Name the APK
+      - name: Build AAB (for Google Play)
+        if: inputs.build == 'aab'
+        run: npx tauri android build --aab --target aarch64 --verbose
+
+      - name: Build APK
+        if: inputs.build == 'apk'
+        run: npx tauri android build --apk --target aarch64 --verbose
+
+      - name: Name the file
         run: |
           mkdir -p dist
-          f=$(find src-tauri/gen/android/app/build/outputs -name '*.apk' | head -n 1)
+          if [ "${{ inputs.build }}" = "aab" ]; then ext=aab; else ext=apk; fi
+          f=$(find src-tauri/gen/android/app/build/outputs -name "*.$ext" | head -n 1)
           echo "Found: $f"
-          cp "$f" dist/Visuality-Lab.apk
+          cp "$f" "dist/Visuality-Lab.$ext"
 
-      - name: Upload APK
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: Visuality-Lab
-          path: dist/Visuality-Lab.apk
+          name: Visuality-Lab-${{ inputs.build }}
+          path: dist/Visuality-Lab.*
           if-no-files-found: error
           retention-days: 7
