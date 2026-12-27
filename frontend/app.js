@@ -3,7 +3,7 @@
 const OAUTH_RETURN=/access_token=|error_description=/.test(location.hash);
 const $=id=>document.getElementById(id);
 const CFG=window.VL_CONFIG||{};
-let TOK={bal:null,img:10,vid:80,ad:5,price:15,dev:false,ads:false,buy:false,uid:"",packs:[{id:"tokens_50",tokens:50},{id:"tokens_100",tokens:100},{id:"tokens_250",tokens:250},{id:"tokens_500",tokens:500}]};
+let TOK={bal:null,img:0,vps:20,ad:5,price:15,dev:false,ads:false,buy:false,uid:"",packs:[{id:"tokens_50",tokens:50},{id:"tokens_100",tokens:100},{id:"tokens_250",tokens:250},{id:"tokens_500",tokens:500}]};
 const LS={get:(k,d="")=>localStorage.getItem("vl_"+k)??d,set:(k,v)=>localStorage.setItem("vl_"+k,v)};
 const base=()=>(LS.get("api")||CFG.API_URL||"").trim().replace(/\/$/,"");
 const hdr=()=>{const h={},t=LS.get("tok")||CFG.APP_TOKEN||"";if(t)h["x-app-token"]=t;if(window.__vl_at)h["Authorization"]="Bearer "+window.__vl_at;return h};
@@ -82,13 +82,16 @@ const paintIcons=()=>document.querySelectorAll("i[data-icon]").forEach(i=>{i.inn
 let tt;const toast=(m,err=false,ms=3200)=>{const t=$("toast");t.textContent=m;t.className="on"+(err?" err":"");clearTimeout(tt);if(ms)tt=setTimeout(()=>t.className="",ms)};
 const F=o=>{const f=new FormData();for(const k in o){const v=o[k];if(v===undefined||v===null)continue;
  if(Array.isArray(v))v.forEach(x=>f.append(k,x,x.name));else if(v instanceof Blob)f.append(k,v,v.name||"file.bin");else f.append(k,v)}return f};
+const SRV_MSG="Network problem. Check your internet and try again.";
+const friendlyMsg=m=>/failed to fetch|networkerror|load failed|network request failed|err_internet|timed? ?out|econn/i.test(m||"")?SRV_MSG:m;
 async function post(path,fd){
- let r;try{r=await fetch(base()+path,{method:"POST",body:fd,headers:hdr()})}catch(e){throw new Error("Can't connect right now. Check your internet connection and try again.")}
- if(!r.ok){let m=await r.text();try{const j=JSON.parse(m);m=typeof j.detail==="string"?j.detail:JSON.stringify(j.detail)}catch{}
+ let r;try{r=await fetch(base()+path,{method:"POST",body:fd,headers:hdr()})}catch(e){throw new Error(SRV_MSG)}
+ const raw=await r.text();let pj=null;try{pj=JSON.parse(raw)}catch{}
+ if(!r.ok){let m=raw;if(pj&&pj.detail)m=typeof pj.detail==="string"?pj.detail:JSON.stringify(pj.detail);if(/^\s*</.test(m))m=SRV_MSG;
   if(r.status===401){m="Please sign in to continue.";if(!user)setTimeout(openGate,300)}if(r.status===402)setTimeout(()=>openTok(m),250);if(path.startsWith("/api/generate"))loadTokens();throw new Error(m.slice(0,400))}
- const j=await r.json();if(j&&typeof j.balance==="number"){TOK.bal=j.balance;paintTokens()}return j}
+ if(pj===null)throw new Error(SRV_MSG);const j=pj;if(j&&typeof j.balance==="number"){TOK.bal=j.balance;paintTokens()}return j}
 async function run(btn,msg,fn){if(btn.classList.contains("busy"))return;btn.classList.add("busy");btn.disabled=true;toast(msg,false,0);
- try{await fn();toast("Done ✓")}catch(e){toast(e.message||String(e),true,7000)}finally{btn.classList.remove("busy");btn.disabled=false}}
+ try{await fn();toast("Done ✓")}catch(e){toast(friendlyMsg(e.message||String(e)),true,7000)}finally{btn.classList.remove("busy");btn.disabled=false}}
 const bump=k=>{LS.set("n_"+k,(+LS.get("n_"+k,0))+1);stats()};
 const stats=()=>{$("s_img").textContent=LS.get("n_img",0);$("s_vid").textContent=LS.get("n_vid",0);$("s_edit").textContent=LS.get("n_edit",0)};
 async function getBlob(u){const r=await fetch(base()+u);if(!r.ok)throw new Error("Could not load file");return r.blob()}
@@ -138,20 +141,31 @@ document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{LS.set("
 
 let gmode="image",gstyle="";
 const STYLES=["Photorealistic","Cinematic","Anime","3D render","Watercolor","Neon cyberpunk","Minimal logo","Oil painting"];
-const ASP={image:["1:1","16:9","9:16","4:3","3:4"],video:["16:9","9:16"]};
+const ASP={image:["1:1","16:9","9:16","4:3","3:4"],video:["16:9","9:16","1:1"]};
 function chips(box,list,onSel){box.innerHTML="";list.forEach(n=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.onclick=()=>onSel(n);box.appendChild(b)})}
 const mark=(sel,n)=>document.querySelectorAll(sel+" .chip").forEach(c=>c.classList.toggle("on",c.textContent===n));
 chips($("styleChips"),STYLES,n=>{gstyle=gstyle===n?"":n;mark("#styleChips",gstyle)});
 function setMode(m){gmode=m;document.querySelectorAll("#genSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("ga").innerHTML=ASP[m].map(a=>`<option>${a}</option>`).join("");if(m==="image")$("ga").value=LS.get("d_aspect","1:1");
- $("gcWrap").style.display=m==="image"?"":"none";updGen();
- $("gHint").textContent=m==="image"?"Images usually take a few seconds.":"Video takes 1–6 minutes. Keep this screen open."}
+ $("gcWrap").style.display=m==="image"?"":"none";$("gvid").hidden=m==="image";updGen();
+ $("gHint").textContent=m==="image"?"Images usually take a few seconds.":"Video takes a few minutes. Keep this screen open."}
 document.querySelectorAll("#genSeg button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-$("ggo").onclick=e=>{const btn=e.currentTarget;const p=$("gp").value.trim();if(!p)return toast("Write a prompt first",true);
- const full=p+(gstyle?", "+gstyle+" style":"");const need=gmode==="image"?TOK.img*(+$("gc").value||1):TOK.vid;if(user&&TOK.bal!=null&&TOK.bal<need){openTok("You need "+need+" tokens for this. You have "+TOK.bal+".");return}
- if(gmode==="image")run(btn,"Generating image…",async()=>{const r=await post("/api/generate/image",F({prompt:full,aspect:$("ga").value,count:$("gc").value}));
-  r.files.forEach(u=>card(u,"image",$("gout")));bump("img")});
- else run(btn,"Generating video… this can take a few minutes",async()=>{const r=await post("/api/generate/video",F({prompt:full,aspect:$("ga").value}));
+let gPic=null;
+const vidSecs=()=>{const x=+$("gsec").value||5;return x<=5?5:x<=10?10:15};
+const vidCost=()=>Math.ceil(vidSecs()*TOK.vps);
+$("gsec").oninput=()=>{updGen()};
+$("gimg").onchange=e=>{gPic=e.target.files[0]||null;$("gimgPrev").hidden=!gPic;$("gimgX").hidden=!gPic;if(gPic)$("gimgPrev").src=URL.createObjectURL(gPic);$("gimgLbl").textContent=gPic?"Change picture":"+ Add a picture (optional)"};
+$("gimgX").onclick=()=>{gPic=null;$("gimg").value="";$("gimgPrev").hidden=true;$("gimgX").hidden=true;$("gimgLbl").textContent="+ Add a picture (optional)"};
+function askCost(title,msg,yes){return new Promise(res=>{$("costTitle").textContent=title;$("costMsg").textContent=msg;$("costYes").textContent=yes||"Generate";$("costSheet").hidden=false;
+ const done=v=>{$("costSheet").hidden=true;res(v)};$("costYes").onclick=()=>done(true);$("costNo").onclick=()=>done(false);$("costSheet").onclick=e=>{if(e.target.id==="costSheet")done(false)}})}
+$("ggo").onclick=async e=>{const btn=e.currentTarget;const p=$("gp").value.trim();if(!p)return toast("Write a prompt first",true);
+ const full=p+(gstyle?", "+gstyle+" style":"");
+ if(gmode==="image"){run(btn,"Generating image…",async()=>{const r=await post("/api/generate/image",F({prompt:full,aspect:$("ga").value,count:$("gc").value}));r.files.forEach(u=>card(u,"image",$("gout")));bump("img")});return}
+ const secs=vidSecs(),cost=vidCost();
+ if(user&&TOK.bal!=null&&TOK.bal<cost){openTok("A "+secs+"-second video costs "+cost+" tokens. You have "+TOK.bal+".");return}
+ const ok=await askCost("This will cost "+cost+" tokens",secs+"-second video"+(gPic?" from your picture":"")+(TOK.bal!=null?". You have "+TOK.bal+" tokens.":".")+" If it fails, you pay nothing.");
+ if(!ok)return;
+ run(btn,"Generating video… this can take a few minutes",async()=>{const r=await post("/api/generate/video",F({prompt:full,aspect:$("ga").value,seconds:secs,image:gPic}));
   card(r.file,"video",$("gout"));bump("vid")})};
 
 
@@ -675,10 +689,10 @@ async function initSupabase(){if(!SBU||!SBK){amsg("Accounts are not configured",
   sb.auth.onAuthStateChange((ev,s)=>{user=s?s.user:null;window.__vl_at=s?s.access_token:"";renderAccount();
    if(ev==="PASSWORD_RECOVERY"){authMode="recover";openGate();amsg("Type a new password below")}
    if(ev==="SIGNED_IN"&&authMode!=="recover"){amsg("");closeGate(true);toast("Signed in ✓");if(OAUTH_RETURN&&!window.__oauthDone){window.__oauthDone=1;go("profile")}setTimeout(()=>syncDown(true),50)}});
- }catch(e){amsg("Could not load the account service. Check your internet.",true)}
+ }catch(e){amsg(SRV_MSG,true)}
  renderAccount();if(user)syncDown(true)}
 const creds=()=>({email:$("aemail").value.trim(),password:$("apass").value});
-$("asignin").onclick=e=>run(e.currentTarget,"Signing in…",async()=>{if(!sb)throw new Error("Account service not ready");
+$("asignin").onclick=e=>run(e.currentTarget,"Signing in…",async()=>{if(!sb)throw new Error(SRV_MSG);
  if(authMode==="recover"){const{password}=creds();if(password.length<6)throw new Error("Password must be at least 6 characters.");const{error}=await sb.auth.updateUser({password});if(error)throw error;authMode="in";$("apass").value="";renderAccount();closeGate(true);toast("Password updated ✓");return}
  if(authMode==="up"){const name=$("afname").value.trim().replace(/\s+/g," "),{email,password}=creds();if(name.length<2||!/\S+\s+\S+/.test(name)&&name.length<3)throw new Error("Enter your full name.");if(!email||password.length<6)throw new Error("Enter an email and a password of 6+ characters.");
   const{data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:location.origin+location.pathname}});if(error)throw new Error(friendly(error));LS.set("name",name);
@@ -689,7 +703,7 @@ $("aforgot").onclick=e=>run(e.currentTarget,"Sending reset email…",async()=>{c
  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw new Error(friendly(error));amsg("Reset link sent. Check your email.")});
 async function authSettings(){try{const r=await fetch(SBU+"/auth/v1/settings",{headers:{apikey:SBK}});return r.ok?await r.json():null}catch{return null}}
 const PNAME={google:"Google"};
-const oauth=(provider)=>e=>run(e.currentTarget,"Opening "+PNAME[provider]+"…",async()=>{if(!sb)throw new Error("Account service not ready");
+const oauth=(provider)=>e=>run(e.currentTarget,"Opening "+PNAME[provider]+"…",async()=>{if(!sb)throw new Error(SRV_MSG);
  if(window.__TAURI__||window.__TAURI_INTERNALS__||!/^https?:$/.test(location.protocol)||location.hostname.endsWith("tauri.localhost"))throw new Error(PNAME[provider]+" sign-in works in the web version. The Android app needs extra deep-link setup.");
  const s=await authSettings();if(s&&s.external&&s.external[provider]===false){console.warn(PNAME[provider]+" provider is switched off in Supabase");throw new Error(PNAME[provider]+" sign-in isn't available right now. Please use email instead.")};
  const opts={redirectTo:location.origin+location.pathname};if(provider==="google")opts.queryParams={prompt:"select_account"};
@@ -781,13 +795,13 @@ window.addEventListener("online",()=>{if(user)syncDown(true)});document.addEvent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const nativeInvoke=()=>{const T=window.__TAURI__;return(T&&T.core&&T.core.invoke)||(window.__TAURI_INTERNALS__&&window.__TAURI_INTERNALS__.invoke)||null};
 let PRICES=null;
-function updGen(){const n=gmode==="image"?TOK.img*(+$("gc").value||1):TOK.vid;$("ggo").querySelector(".t").textContent=(gmode==="image"?"Generate image":"Generate video")+" · "+n+" tokens"}
+function updGen(){const t=$("ggo").querySelector(".t");if(gmode==="image"){t.textContent="Generate image · Free";$("gsecNote").textContent="";return}const s=vidSecs();t.textContent="Generate video · "+vidCost()+" tokens";$("gsecNote").textContent="Videos are 5, 10 or 15 seconds. Yours: "+s+" s = "+vidCost()+" tokens."}
 $("gc").onchange=updGen;
 function paintTokens(){const v=TOK.bal==null?"–":TOK.bal;$("tokP").textContent=$("tokBig").textContent=v;updGen();paintIcons()}
 async function loadTokens(){if(!user)return;let gotBal=false;
  if(sb){try{const{data,error}=await sb.rpc("my_balance");if(error)console.warn("Balance:",error.message||error);else if(typeof data==="number"){TOK.bal=data;gotBal=true}}catch(e){console.warn("Balance:",e)}}
  try{const r=await fetch(base()+"/api/tokens",{headers:hdr()});if(r.ok){const j=await r.json();
-  Object.assign(TOK,{img:j.image_cost,vid:j.video_cost,ad:j.ad_reward,price:j.price_per_token||15,dev:!!j.dev_ads,ads:!!j.ads,buy:!!j.buy,packs:(j.packs&&j.packs.length?j.packs:TOK.packs)});if(!gotBal)TOK.bal=j.balance}}catch{}
+  Object.assign(TOK,{img:j.image_cost||0,vps:j.video_per_sec||20,ad:j.ad_reward,price:j.price_per_token||15,dev:!!j.dev_ads,ads:!!j.ads,buy:!!j.buy,packs:(j.packs&&j.packs.length?j.packs:TOK.packs)});if(!gotBal)TOK.bal=j.balance}}catch{}
  paintTokens();if(!$("tokSheet").hidden)renderPacks()}
 async function renderPacks(){const box=$("tokPacks"),inv=nativeInvoke();
  if(inv&&TOK.buy&&PRICES===null){try{PRICES=await inv("plugin:visuality|get_products",{ids:TOK.packs.map(p=>p.id)})||{}}catch{PRICES={}}}
@@ -795,7 +809,7 @@ async function renderPacks(){const box=$("tokPacks"),inv=nativeInvoke();
   b.innerHTML=`<b>${p.tokens} tokens</b><span>${pr}</span>`;b.onclick=()=>busy(b,()=>buy(p));box.appendChild(b)});
  const canAd=!!inv||TOK.dev;$("tokAd").classList.toggle("soft",!canAd);$("tokAd").querySelector(".t").textContent="Watch an ad · +"+TOK.ad+" tokens";
  $("tokAdNote").textContent=canAd?"":"Reward ads work in the Android app.";$("tokNote").textContent=inv?"":"Buying tokens works in the Android app."}
-function openTok(msg){if(!user){openGate();return}$("tokMsg").textContent=msg||(TOK.bal==null?"Couldn't load your balance right now.":`Image = ${TOK.img} tokens · Video = ${TOK.vid} tokens`);$("tokSheet").hidden=false;paintTokens();renderPacks();loadTokens()}
+function openTok(msg){if(!user){openGate();return}$("tokMsg").textContent=msg||(TOK.bal==null?"Couldn't load your balance right now.":`Images are free · Video = ${TOK.vps} tokens per second`);$("tokSheet").hidden=false;paintTokens();renderPacks();loadTokens()}
 const closeTok=()=>{$("tokSheet").hidden=true};
 const friendlyNative=e=>{const t=(e&&e.message)||String(e);return /plugin|command|not allowed|not found|undefined/i.test(t)?"Not available in this version yet.":t};
 async function busy(btn,fn){if(btn.disabled)return;btn.disabled=true;btn.classList.add("busy");try{await fn()}catch(e){const t=friendlyNative(e);if(!/cancel/i.test(t))toast(t,true,6000)}finally{btn.disabled=false;btn.classList.remove("busy")}}

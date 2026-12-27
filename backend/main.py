@@ -13,7 +13,7 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw, ImageFont
 from vedit import build_video_args, build_overlay_args, build_loop_args, build_segments_args, probe_duration, probe_size, probe_fps, build_chroma_args
 ENV_FILE = Path(__file__).parent / ".env"
 load_dotenv(ENV_FILE)
-import imgfx
+import imgfx, genapi
 import json, tokenapi
 WORK = Path(__file__).parent / "work"; WORK.mkdir(exist_ok=True)
 # Keep upload temp files on the project drive (not a full C: drive)
@@ -123,7 +123,7 @@ def client():
     return genai.Client(api_key=key)
 
 @app.get("/api/health")
-def health(): return {"ok": True, "ffmpeg": FFMPEG is not None, "key": bool(os.getenv("GEMINI_API_KEY")), "auth": bool(APP_TOKEN) or bool(SUPABASE_URL), "login": bool(SUPABASE_URL), "env_exists": ENV_FILE.exists(), "tokens": tokenapi.configured(), "token_gifts": bool(tokenapi.SECRET),
+def health(): return {"ok": True, "ffmpeg": FFMPEG is not None, "key": bool(os.getenv("GEMINI_API_KEY")), "images": bool(POLLINATIONS_KEY), "video_main": bool(FAL_KEY), "auth": bool(APP_TOKEN) or bool(SUPABASE_URL), "login": bool(SUPABASE_URL), "env_exists": ENV_FILE.exists(), "tokens": tokenapi.configured(), "token_gifts": bool(tokenapi.SECRET),
                       "free_mb": shutil.disk_usage(WORK).free // 2**20, "tmp": str(TMPD)}
 
 @app.get("/files/{name}")
@@ -137,7 +137,12 @@ IMAGEN_MODELS = [os.getenv("IMAGEN_MODEL", "imagen-4.0-generate-001"), "imagen-4
 # Only Fast-priced models that can make 4-second clips. Do NOT add Veo 3 (8 s only) or standard Veo 3.1 (much pricier) here.
 VEO_MODELS = [os.getenv("VEO_MODEL", "veo-3.1-fast-generate-preview"), "veo-3.1-fast-generate-001"]
 
-def _gen_image(prompt: str, aspect: str, count: int):
+POLLINATIONS_KEY = os.getenv("POLLINATIONS_API_KEY", "")
+POLLINATIONS_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux")
+FAL_KEY = os.getenv("FAL_KEY", "")
+WAN_RESOLUTION = os.getenv("WAN_RESOLUTION", "720p")
+
+def _gen_image_google(prompt: str, aspect: str, count: int):
     from google.genai import types
     c = client(); last = None
     for model in dict.fromkeys(IMAGEN_MODELS):
@@ -154,12 +159,30 @@ def _gen_image(prompt: str, aspect: str, count: int):
     log.error("Image generation failed: %s", last)
     raise HTTPException(502, "We couldn't create that image right now. Please try again in a moment.")
 
-def _gen_video(prompt: str, aspect: str):
+def _gen_image(prompt: str, aspect: str, count: int):
+    """Free images: Pollinations first, Google only as a backup if its key is set."""
+    if POLLINATIONS_KEY:
+        try:
+            out = []
+            for data, ctype in genapi.pollinations_images(prompt, aspect, max(1, min(count, 4)), POLLINATIONS_KEY, POLLINATIONS_MODEL):
+                p = uid("jpg" if "jpeg" in ctype else "webp" if "webp" in ctype else "png"); p.write_bytes(data); out.append(url(p))
+            return {"files": out, "model": "pollinations"}
+        except Exception as e:
+            log.warning("Pollinations image failed: %s", e)
+    if os.getenv("GEMINI_API_KEY"): return _gen_image_google(prompt, aspect, count)
+    log.error("No image provider worked (set POLLINATIONS_API_KEY in backend/.env)")
+    raise HTTPException(502, "We couldn't create that image right now. Please try again in a moment.")
+
+def _gen_video_veo(prompt: str, aspect: str, seconds: int, image: bytes = None, mime: str = "image/png"):
     from google.genai import types
     c = client(); last = None
+    veo_secs = 4 if seconds <= 4 else 6 if seconds <= 6 else 8
+    veo_aspect = aspect if aspect in ("16:9", "9:16") else "16:9"
     for model in dict.fromkeys(VEO_MODELS):
         try:
-            op = c.models.generate_videos(model=model, prompt=prompt, config=types.GenerateVideosConfig(aspect_ratio=aspect, duration_seconds=int(os.getenv("VIDEO_SECONDS", "4"))))
+            kw = dict(model=model, prompt=prompt, config=types.GenerateVideosConfig(aspect_ratio=veo_aspect, duration_seconds=veo_secs))
+            if image: kw["image"] = types.Image(image_bytes=image, mime_type=mime)
+            op = c.models.generate_videos(**kw)
         except Exception as e:
             last = e; log.warning("Video model %s failed: %s", model, e); continue
         t0 = time.time()
@@ -174,8 +197,27 @@ def _gen_video(prompt: str, aspect: str):
         v = op.response.generated_videos[0]
         c.files.download(file=v.video)
         p = uid("mp4"); v.video.save(str(p))
-        return {"file": url(p), "model": model}
+        return {"file": url(p), "model": "backup", "seconds": veo_secs}
     log.error("Video generation failed: %s", last)
+    raise HTTPException(502, "We couldn't create that video right now. Please try again in a moment.")
+
+def _gen_video(prompt: str, aspect: str, seconds: int = 5, image: bytes = None, mime: str = "image/png"):
+    """Wan 2.6 first. If it is down or fails, the backup (Veo) makes a shorter clip and the price drops to match."""
+    seconds = genapi.snap_seconds(seconds)
+    if FAL_KEY:
+        try:
+            data = genapi.fal_video(prompt, seconds, aspect, FAL_KEY, image, WAN_RESOLUTION)
+            p = uid("mp4"); p.write_bytes(data)
+            return {"file": url(p), "model": "main", "seconds": seconds}
+        except genapi.UserError as e:
+            raise HTTPException(400, str(e))
+        except Exception as e:
+            log.warning("Wan video failed, trying the backup: %s", e)
+    if os.getenv("GEMINI_API_KEY"):
+        out = _gen_video_veo(prompt, aspect, seconds, image, mime)
+        out["_cost"] = tokenapi.video_cost(out["seconds"])
+        return out
+    log.error("No video provider worked (set FAL_KEY in backend/.env)")
     raise HTTPException(502, "We couldn't create that video right now. Please try again in a moment.")
 
 # ---------- Tokens (rules in tokenapi.py; balances live in Supabase) ----------
@@ -197,9 +239,13 @@ def gen_image(request: Request, prompt: str = Form(...), aspect: str = Form("1:1
     return api(tokenapi.charged, user_id, jwt, tokenapi.IMAGE_COST * n, "image", lambda: _gen_image(prompt, aspect, n))
 
 @app.post("/api/generate/video")
-def gen_video(request: Request, prompt: str = Form(...), aspect: str = Form("16:9")):
+def gen_video(request: Request, prompt: str = Form(...), aspect: str = Form("16:9"), seconds: float = Form(5), image: Optional[UploadFile] = File(None)):
     user_id, jwt = need_user(request)
-    return api(tokenapi.charged, user_id, jwt, tokenapi.VIDEO_COST, "video", lambda: _gen_video(prompt, aspect))
+    secs = genapi.snap_seconds(seconds)
+    pic = image.file.read() if (image is not None and image.filename) else None
+    if pic and len(pic) > 15 * 1024 * 1024: raise HTTPException(400, "That picture is too large. Use one under 15 MB.")
+    mime = (image.content_type if image is not None else None) or "image/png"
+    return api(tokenapi.charged, user_id, jwt, tokenapi.video_cost(secs), "video", lambda: _gen_video(prompt, aspect, secs, pic, mime))
 
 @app.get("/api/ads/callback")
 def ad_callback(user_id: str = "", event: str = "", k: str = ""):

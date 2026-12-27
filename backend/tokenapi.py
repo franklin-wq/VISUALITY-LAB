@@ -7,8 +7,10 @@ def _i(k, d): return int(os.getenv(k, str(d)))
 SB = os.getenv("SUPABASE_URL", "").rstrip("/")
 PUB = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
 SECRET = os.getenv("SUPABASE_SECRET_KEY", "")
-IMAGE_COST = _i("TOKEN_IMAGE", 10)
-VIDEO_COST = _i("TOKEN_VIDEO", 80)
+IMAGE_COST = _i("TOKEN_IMAGE", 0)            # images are free
+VIDEO_PER_SEC = _i("TOKEN_VIDEO_PER_SEC", 20)  # tokens per second of video
+VIDEO_SECS = (5, 10, 15)
+def video_cost(seconds): return int(-(-seconds * VIDEO_PER_SEC // 1))
 AD_REWARD = _i("AD_REWARD", 5)
 AD_DAILY_CAP = _i("AD_DAILY_CAP", 10)
 PRICE_PER_TOKEN = _i("NAIRA_PER_TOKEN", 15)
@@ -53,7 +55,7 @@ def balance(token):
     return int(_call("my_balance", {}, token))
 
 def info(token):
-    return {"balance": balance(token), "image_cost": IMAGE_COST, "video_cost": VIDEO_COST, "ad_reward": AD_REWARD,
+    return {"balance": balance(token), "image_cost": IMAGE_COST, "video_per_sec": VIDEO_PER_SEC, "video_secs": list(VIDEO_SECS), "ad_reward": AD_REWARD,
             "price_per_token": PRICE_PER_TOKEN, "packs": [{"id": k, "tokens": v} for k, v in PACKS.items()],
             "dev_ads": DEV_FAKE_ADS and bool(SECRET), "ads": bool(SECRET) and (bool(AD_SECRET) or DEV_FAKE_ADS),
             "buy": bool(SECRET and PACKAGE and PLAY_SA)}
@@ -62,12 +64,15 @@ _lock = threading.Lock(); _pending = {}
 
 def charged(uid, token, cost, what, fn):
     """Check balance, do the job, and only take tokens AFTER it succeeded. A failed job costs nothing."""
+    if cost <= 0: return fn()                     # free job: nothing to check or take
     bal = balance(token)
     with _lock:
         if bal - _pending.get(uid, 0) < cost: raise ApiError(402, f"Not enough tokens. You need {cost}.")
         _pending[uid] = _pending.get(uid, 0) + cost     # stops one user running several jobs on the same tokens
+    held = cost
     try:
         out = fn()
+        cost = int(out.pop("_cost", cost))          # a smaller real length can lower the price
         try:
             left = int(_call("spend_tokens", {"amount": cost, "why": what, "r": uuid.uuid4().hex}, token))
         except Exception as e:
@@ -80,7 +85,7 @@ def charged(uid, token, cost, what, fn):
         return out
     finally:
         with _lock:
-            _pending[uid] = _pending.get(uid, 0) - cost
+            _pending[uid] = _pending.get(uid, 0) - held
             if _pending[uid] <= 0: _pending.pop(uid, None)
 
 def ad_callback(user_id, event, k):

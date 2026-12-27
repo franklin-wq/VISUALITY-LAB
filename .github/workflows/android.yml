@@ -47,6 +47,17 @@ jobs:
           npm install
           npm install --save-dev @tauri-apps/cli@^2
 
+      - name: Set the server address inside the app
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -n "$API_URL" ]; then
+            sed -i "s|API_URL:\"\"|API_URL:\"$API_URL\"|" frontend/config.js
+            grep -n "API_URL" frontend/config.js
+          else
+            echo "::warning::Repository variable API_URL is not set. The app will not be able to reach your server."
+          fi
+
       - name: Generate app icons
         run: npx tauri icon app-icon.png
 
@@ -59,10 +70,17 @@ jobs:
       - name: Build Visuality Lab APK
         run: npx tauri android build --apk --debug --target aarch64 --verbose
 
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          f=$(find src-tauri/gen/android/app/build/outputs -name '*.apk' | head -n 1)
+          echo "Found: $f"
+          cp "$f" dist/Visuality-Lab.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Visuality-Lab-APK
-          path: src-tauri/gen/android/app/build/outputs/**/*.apk
+          name: Visuality-Lab
+          path: dist/Visuality-Lab.apk
           if-no-files-found: error
           retention-days: 7

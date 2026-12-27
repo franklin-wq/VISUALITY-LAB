@@ -10,7 +10,7 @@ if not p.exists():
     raise SystemExit(1)
 v = dotenv_values(p)
 ok = True
-for k in ["GEMINI_API_KEY", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]:
+for k in ["POLLINATIONS_API_KEY", "FAL_KEY", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]:
     val = (v.get(k) or "").strip()
     if not val: ok = False
     print(f"  {k:26} {('set (' + str(len(val)) + ' chars)') if val else 'MISSING'}")

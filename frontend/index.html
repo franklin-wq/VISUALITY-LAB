@@ -4,12 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#0a1170">
 <title>Visuality Lab</title>
-<link rel="icon" href="logo.svg">
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div id="splash"><div class="sp-bg"></div>
   <div class="sp-in">
-    <div class="sp-logo"><span class="ring"></span><span class="ring r2"></span><img src="logo.svg" alt="Visuality Lab"></div>
+    <div class="sp-logo"><span class="ring"></span><span class="ring r2"></span><img src="logo.png" alt="Visuality Lab"></div>
     <h1 class="sp-title"><b>Visuality</b> Lab</h1>
     <p class="sp-tag">Create · Edit · Design · Record</p>
     <div class="sp-bar"><i></i></div>
@@ -19,7 +19,7 @@
 
 <header class="top glass">
   <button class="icon-btn glass-btn" id="closeEd" aria-label="Close editor" hidden><i data-icon="close"></i></button>
-  <img src="logo.svg" class="logo" alt="Visuality Lab">
+  <img src="logo.png" class="logo" alt="Visuality Lab">
   <div class="brand"><b>Visuality</b> Lab<small id="pageTitle">Create</small></div>
   <button class="icon-btn glass-btn" id="themeBtn" aria-label="Toggle theme"><i data-icon="sun"></i></button>
   <button class="icon-btn glass-btn" id="menuBtn" aria-label="Menu"><i data-icon="menu"></i></button>
@@ -28,7 +28,7 @@
 
 <div id="scrim"></div>
 <aside id="drawer" class="glass">
-  <div class="drawer-head"><img src="logo.svg" class="logo big" alt=""><div><b>Visuality Lab</b><small>Video &amp; image studio</small></div></div>
+  <div class="drawer-head"><img src="logo.png" class="logo big" alt=""><div><b>Visuality Lab</b><small>Video &amp; image studio</small></div></div>
   <button data-go="create"><i data-icon="spark"></i>AI Create</button>
   <button data-go="image"><i data-icon="image"></i>Image Editor</button>
   <button data-go="video"><i data-icon="video"></i>Video Editor</button>
@@ -49,6 +49,12 @@
     <div class="row">
       <label>Aspect<select id="ga"></select></label>
       <label id="gcWrap">Images<select id="gc"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <div id="gvid" hidden>
+      <label>Length in seconds<input id="gsec" type="number" inputmode="numeric" min="1" max="15" value="5"></label>
+      <small class="muted" id="gsecNote"></small>
+      <div class="row"><label class="glass-btn filebtn" for="gimg" id="gimgLbl">+ Add a picture (optional)</label><input type="file" id="gimg" accept="image/*" hidden><button class="glass-btn" id="gimgX" hidden>Remove</button></div>
+      <img id="gimgPrev" class="gprev" alt="" hidden>
     </div>
     <button class="primary" id="ggo"><span class="spin"></span><span class="t">Generate image</span></button>
     <p class="muted tiny" id="gHint">Images usually take a few seconds.</p>
@@ -191,7 +197,7 @@
 <div id="gate" hidden>
   <button class="icon-btn glass-btn gate-x" id="gateX" aria-label="Close sign in"><i data-icon="close"></i></button>
   <div class="gate-card glass">
-    <img src="logo.svg" class="logo big" alt="">
+    <img src="logo.png" class="logo big" alt="">
     <h2 id="gateTitle">Welcome to Visuality Lab</h2>
     <p class="muted" id="gateSub">Sign in to save your projects to your account and open them on any device.</p>
     <input id="afname" type="text" placeholder="Full name" autocomplete="name" hidden>
@@ -216,6 +222,7 @@
   <div id="tokPacks" class="tok-packs"></div>
   <small class="muted" id="tokNote"></small>
 </div></div>
+<div id="costSheet" hidden><div class="tok-card glass"><b id="costTitle" style="font-size:20px"></b><p class="muted tok-msg" id="costMsg"></p><div class="row"><button class="glass-btn" id="costNo">Cancel</button><button class="primary" id="costYes">Generate</button></div></div></div>
 <div id="toast"></div>
 <script src="config.js"></script><script src="app.js"></script>
 </body></html>
